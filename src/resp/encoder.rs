@@ -1,81 +1,141 @@
 // RESP2 response encoder.
-//
-// Add imports for the output byte buffer and the RESP response types.
-use bytes::{Bytes,BytesMut};
+use std::fmt::Write as _;
+
+use bytes::{BufMut, Bytes, BytesMut};
+
 use super::Response;
+
 // Function reference: RESP-ENCODER-001
-// Function name: encode_frame
-// Input: a typed RESP response.
-// Output: one encoded RESP2 response as bytes.
+// Function name: encode_into
+// Input: a typed RESP response and an output buffer.
+// Output: the encoded response appended to the buffer.
 // Description: Serialize every supported response type with its correct prefix,
 // length, payload, and CRLF terminator.
-// Why it exists: Redis clients use the prefix to determine how to interpret the
-// response; one malformed prefix can corrupt every later response.
-
-pub fn encode_frame(frame: &Response)-> Bytes{
-    match frame{
-        Response::SimpleString(value)=>{
-            let mut buffer = BytesMut::new();
-            buffer.extend_from_slice(b"+");
+// Why it exists: The server appends every reply for a batch of pipelined
+// requests into one buffer and writes it with one syscall.
+pub fn encode_into(response: &Response, buffer: &mut BytesMut) {
+    match response {
+        Response::SimpleString(value) => {
+            buffer.put_u8(b'+');
             buffer.extend_from_slice(value);
             buffer.extend_from_slice(b"\r\n");
-            buffer.freeze()
         }
-        Response::Error(value)=>{
-            let mut buffer = BytesMut::new();
-            buffer.extend_from_slice(b"-");
+        Response::Error(value) => {
+            buffer.put_u8(b'-');
             buffer.extend_from_slice(value);
             buffer.extend_from_slice(b"\r\n");
-            buffer.freeze()
         }
-        Response::Integer(value)=>{
-            let mut buffer = BytesMut::new();
-            buffer.extend_from_slice(b":");
-            buffer.extend_from_slice(value.to_string().as_bytes());
+        Response::Integer(value) => {
+            // BytesMut implements fmt::Write and grows as needed, so this
+            // cannot fail.
+            let _ = write!(buffer, ":{value}\r\n");
+        }
+        Response::BulkString(None) => buffer.extend_from_slice(b"$-1\r\n"),
+        Response::BulkString(Some(payload)) => {
+            // Length is the byte count, not the character count.
+            buffer.reserve(payload.len() + 16);
+            let _ = write!(buffer, "${}\r\n", payload.len());
+            buffer.extend_from_slice(payload);
             buffer.extend_from_slice(b"\r\n");
-            buffer.freeze()
         }
-        Response::BulkString(value)=>{
-            encode_bulk_string(value.as_deref())
-        }
-        Response::Array(elements)=>{
-            let mut buffer = BytesMut::new();
-            buffer.extend_from_slice(b"*");
-            buffer.extend_from_slice(elements.len().to_string().as_bytes());
-            buffer.extend_from_slice(b"\r\n");
-
-            for element in elements{
-                let encoded_element = encode_frame(element);
-                buffer.extend_from_slice(&encoded_element);
+        Response::Array(elements) => {
+            let _ = write!(buffer, "*{}\r\n", elements.len());
+            for element in elements {
+                encode_into(element, buffer);
             }
-
-            buffer.freeze()
         }
     }
 }
 
 // Function reference: RESP-ENCODER-002
-// Function name: encode_bulk_string
-// Input: optional byte content.
-// Output: a bulk-string frame or the null bulk-string frame.
-// Description: Encode byte length rather than character count and represent a
-// missing value with RESP's null form.
-// Why it exists: GET must distinguish a missing key from a present empty value.
-fn encode_bulk_string(value: Option<&[u8]>) -> Bytes{
+// Function name: encode_frame
+// Input: a typed RESP response.
+// Output: one encoded RESP2 response as bytes.
+// Description: Convenience wrapper around `encode_into` for a single reply.
+pub fn encode_frame(response: &Response) -> Bytes {
     let mut buffer = BytesMut::new();
+    encode_into(response, &mut buffer);
+    buffer.freeze()
+}
 
-    match value {
-        None => buffer.extend_from_slice(b"$-1\r\n"),
-        Some(payload) => {
-            let payload_length_text = payload.len().to_string();
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::resp::{Frame, FrameParseResult, parse_frame};
 
-            buffer.extend_from_slice(b"$");
-            buffer.extend_from_slice(payload_length_text.as_bytes());
-            buffer.extend_from_slice(b"\r\n");
-            buffer.extend_from_slice(payload);
-            buffer.extend_from_slice(b"\r\n");
+    fn encoded(response: Response) -> Vec<u8> {
+        encode_frame(&response).to_vec()
+    }
+
+    #[test]
+    fn exact_bytes_for_each_type() {
+        assert_eq!(
+            encoded(Response::SimpleString(Bytes::from_static(b"OK"))),
+            b"+OK\r\n"
+        );
+        assert_eq!(
+            encoded(Response::Error(Bytes::from_static(b"ERR bad"))),
+            b"-ERR bad\r\n"
+        );
+        assert_eq!(encoded(Response::Integer(0)), b":0\r\n");
+        assert_eq!(encoded(Response::Integer(-2)), b":-2\r\n");
+        assert_eq!(
+            encoded(Response::Integer(i64::MIN)),
+            b":-9223372036854775808\r\n"
+        );
+        assert_eq!(
+            encoded(Response::BulkString(Some(Bytes::from_static(b"hello")))),
+            b"$5\r\nhello\r\n"
+        );
+        assert_eq!(
+            encoded(Response::BulkString(Some(Bytes::new()))),
+            b"$0\r\n\r\n"
+        );
+        assert_eq!(encoded(Response::BulkString(None)), b"$-1\r\n");
+        assert_eq!(encoded(Response::Array(vec![])), b"*0\r\n");
+        assert_eq!(
+            encoded(Response::Array(vec![
+                Response::Integer(1),
+                Response::BulkString(None),
+                Response::Array(vec![Response::SimpleString(Bytes::from_static(b"x"))]),
+            ])),
+            b"*3\r\n:1\r\n$-1\r\n*1\r\n+x\r\n"
+        );
+    }
+
+    #[test]
+    fn bulk_length_counts_bytes_not_chars() {
+        let text = "héllo"; // 6 bytes, 5 chars
+        assert_eq!(
+            encoded(Response::BulkString(Some(Bytes::from(text)))),
+            b"$6\r\nh\xc3\xa9llo\r\n"
+        );
+    }
+
+    #[test]
+    fn binary_payload_round_trips_through_parser() {
+        let payload: Vec<u8> = (0u8..=255).collect();
+        let bytes = encode_frame(&Response::BulkString(Some(Bytes::from(payload.clone()))));
+        match parse_frame(&bytes, 0).unwrap() {
+            FrameParseResult::Complete {
+                frame,
+                next_position,
+            } => {
+                assert_eq!(frame, Frame::BulkString(Some(&payload)));
+                assert_eq!(next_position, bytes.len());
+            }
+            FrameParseResult::Incomplete => panic!("incomplete"),
         }
     }
 
-    buffer.freeze()
+    #[test]
+    fn encode_into_appends() {
+        let mut buffer = BytesMut::new();
+        encode_into(&Response::Integer(1), &mut buffer);
+        encode_into(
+            &Response::SimpleString(Bytes::from_static(b"OK")),
+            &mut buffer,
+        );
+        assert_eq!(&buffer[..], b":1\r\n+OK\r\n");
+    }
 }
