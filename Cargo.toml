@@ -14,15 +14,7 @@ tracing-subscriber = "0.3.23"
 [dev-dependencies]
 criterion = "0.8.2"
 tokio-test = "0.4.6"
-# Project manifest to complete yourself.
-# Add these runtime dependencies and enable only the features you need:
-# - tokio: async runtime, TCP, tasks, locks, timers, and macros.
-# - bytes: efficient byte buffers and binary-safe values.
-# - clap: typed command-line configuration.
-# - lru: the V1 least-recently-used eviction policy.
-# - tracing: structured application logging.
-# - tracing-subscriber: formatting and filtering those logs.
-#
-# Add dashmap later for the optional V2 sharded-store comparison.
-# Add criterion and tokio-test as development dependencies when you reach
-# benchmarking and focused asynchronous tests.
+
+[[bench]]
+name = "resp_parser"
+harness = false

@@ -1,0 +1,189 @@
+# Raw bench_client output, 2026-11-07, Intel i5-12500H, Windows 11, loopback.
+# Other workloads were running on the machine during these runs.
+
+## A. Server pinned to CPU 0 (P-core), client excluded from CPU 0 and 1, 4 interleaved rounds (used for the README table)
+### round 1 OLD
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        61125 ops/sec  (200000 ops in 3.272s)  batch latency p50=0.711ms p99=2.654ms
+GET        57947 ops/sec  (200000 ops in 3.451s)  batch latency p50=0.701ms p99=4.576ms
+server CPU utilisation during this run: 94% of one core
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=16 keyspace=100000 value=3B
+SET       104942 ops/sec  (200000 ops in 1.906s)  batch latency p50=6.207ms p99=23.467ms
+GET       105329 ops/sec  (200000 ops in 1.899s)  batch latency p50=6.735ms p99=19.306ms
+server CPU utilisation during this run: 90% of one core
+### round 1 NEW threads=1
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        74144 ops/sec  (200000 ops in 2.697s)  batch latency p50=0.594ms p99=2.364ms
+GET        47629 ops/sec  (200000 ops in 4.199s)  batch latency p50=0.651ms p99=9.508ms
+server CPU utilisation during this run: 79% of one core
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=16 keyspace=100000 value=3B
+SET        92320 ops/sec  (200000 ops in 2.166s)  batch latency p50=4.497ms p99=47.137ms
+GET       469840 ops/sec  (200000 ops in 0.426s)  batch latency p50=1.367ms p99=9.520ms
+server CPU utilisation during this run: 50% of one core
+### round 2 OLD
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        32868 ops/sec  (200000 ops in 6.085s)  batch latency p50=1.182ms p99=7.003ms
+GET        43816 ops/sec  (200000 ops in 4.565s)  batch latency p50=0.828ms p99=6.678ms
+server CPU utilisation during this run: 87% of one core
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=16 keyspace=100000 value=3B
+SET        49268 ops/sec  (200000 ops in 4.059s)  batch latency p50=12.085ms p99=68.912ms
+GET        53533 ops/sec  (200000 ops in 3.736s)  batch latency p50=11.763ms p99=61.284ms
+server CPU utilisation during this run: 86% of one core
+### round 2 NEW threads=1
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        48167 ops/sec  (200000 ops in 4.152s)  batch latency p50=0.714ms p99=7.085ms
+GET        73049 ops/sec  (200000 ops in 2.738s)  batch latency p50=0.592ms p99=2.534ms
+server CPU utilisation during this run: 84% of one core
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=16 keyspace=100000 value=3B
+SET       516739 ops/sec  (200000 ops in 0.387s)  batch latency p50=1.329ms p99=7.712ms
+GET       627479 ops/sec  (200000 ops in 0.319s)  batch latency p50=1.138ms p99=7.265ms
+server CPU utilisation during this run: 76% of one core
+### round 3 OLD
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        65532 ops/sec  (200000 ops in 3.052s)  batch latency p50=0.639ms p99=2.405ms
+GET        61202 ops/sec  (200000 ops in 3.268s)  batch latency p50=0.650ms p99=2.940ms
+server CPU utilisation during this run: 89% of one core
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=16 keyspace=100000 value=3B
+SET       101834 ops/sec  (200000 ops in 1.964s)  batch latency p50=7.728ms p99=19.532ms
+GET       100342 ops/sec  (200000 ops in 1.993s)  batch latency p50=8.191ms p99=18.175ms
+server CPU utilisation during this run: 86% of one core
+### round 3 NEW threads=1
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        75305 ops/sec  (200000 ops in 2.656s)  batch latency p50=0.584ms p99=2.143ms
+GET        68187 ops/sec  (200000 ops in 2.933s)  batch latency p50=0.595ms p99=3.475ms
+server CPU utilisation during this run: 88% of one core
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=16 keyspace=100000 value=3B
+SET       486773 ops/sec  (200000 ops in 0.411s)  batch latency p50=1.388ms p99=8.437ms
+GET       540293 ops/sec  (200000 ops in 0.370s)  batch latency p50=1.201ms p99=7.853ms
+server CPU utilisation during this run: 72% of one core
+### round 4 OLD
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        62186 ops/sec  (200000 ops in 3.216s)  batch latency p50=0.674ms p99=2.668ms
+GET        56067 ops/sec  (200000 ops in 3.567s)  batch latency p50=0.752ms p99=5.483ms
+server CPU utilisation during this run: 90% of one core
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=16 keyspace=100000 value=3B
+SET       106905 ops/sec  (200000 ops in 1.871s)  batch latency p50=5.796ms p99=19.963ms
+GET       111562 ops/sec  (200000 ops in 1.793s)  batch latency p50=5.677ms p99=18.642ms
+server CPU utilisation during this run: 86% of one core
+### round 4 NEW threads=1
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        75209 ops/sec  (200000 ops in 2.659s)  batch latency p50=0.584ms p99=2.331ms
+GET        74210 ops/sec  (200000 ops in 2.695s)  batch latency p50=0.579ms p99=2.842ms
+server CPU utilisation during this run: 91% of one core
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=16 keyspace=100000 value=3B
+SET       480424 ops/sec  (200000 ops in 0.416s)  batch latency p50=1.365ms p99=8.315ms
+GET       564787 ops/sec  (200000 ops in 0.354s)  batch latency p50=1.170ms p99=7.438ms
+server CPU utilisation during this run: 82% of one core
+
+## B. Server pinned to CPU 15 (E-core), 5 interleaved rounds
+### round 1 OLD
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        29601 ops/sec  (200000 ops in 6.757s)  batch latency p50=1.270ms p99=5.449ms
+GET        31824 ops/sec  (200000 ops in 6.285s)  batch latency p50=1.322ms p99=5.594ms
+### round 1 NEW threads=1
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        15279 ops/sec  (200000 ops in 13.090s)  batch latency p50=1.820ms p99=29.527ms
+GET        17039 ops/sec  (200000 ops in 11.738s)  batch latency p50=1.735ms p99=23.759ms
+### round 2 OLD
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        19518 ops/sec  (200000 ops in 10.247s)  batch latency p50=1.938ms p99=11.908ms
+GET        29661 ops/sec  (200000 ops in 6.743s)  batch latency p50=1.269ms p99=6.405ms
+### round 2 NEW threads=1
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        34218 ops/sec  (200000 ops in 5.845s)  batch latency p50=1.310ms p99=7.122ms
+GET        33886 ops/sec  (200000 ops in 5.902s)  batch latency p50=1.284ms p99=7.079ms
+### round 3 OLD
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        34411 ops/sec  (200000 ops in 5.812s)  batch latency p50=1.129ms p99=4.332ms
+GET        31037 ops/sec  (200000 ops in 6.444s)  batch latency p50=1.264ms p99=6.027ms
+### round 3 NEW threads=1
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        34847 ops/sec  (200000 ops in 5.739s)  batch latency p50=1.299ms p99=6.075ms
+GET        35641 ops/sec  (200000 ops in 5.612s)  batch latency p50=1.243ms p99=6.219ms
+### round 4 OLD
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        35801 ops/sec  (200000 ops in 5.586s)  batch latency p50=1.106ms p99=4.379ms
+GET        32890 ops/sec  (200000 ops in 6.081s)  batch latency p50=1.176ms p99=5.428ms
+### round 4 NEW threads=1
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        36212 ops/sec  (200000 ops in 5.523s)  batch latency p50=1.178ms p99=6.260ms
+GET        35048 ops/sec  (200000 ops in 5.706s)  batch latency p50=1.200ms p99=7.195ms
+### round 5 OLD
+target=127.0.0.1:6396 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        36356 ops/sec  (200000 ops in 5.501s)  batch latency p50=1.060ms p99=4.058ms
+GET        34415 ops/sec  (200000 ops in 5.811s)  batch latency p50=1.120ms p99=5.446ms
+### round 5 NEW threads=1
+target=127.0.0.1:6397 clients=50 requests=200000 pipeline=1 keyspace=100000 value=3B
+SET        38053 ops/sec  (200000 ops in 5.256s)  batch latency p50=1.149ms p99=5.365ms
+GET        37772 ops/sec  (200000 ops in 5.295s)  batch latency p50=1.139ms p99=6.088ms
+
+## C. First matrix: server on CPU 0, client on all other CPUs (incl. the HT sibling)
+### run 1 baseline (original code, default runtime, pinned to 1 core)
+target=127.0.0.1:6393 clients=50 requests=300000 pipeline=1 keyspace=100000 value=3B
+PING       41689 ops/sec  (300000 ops in 7.196s)  batch latency p50=0.882ms p99=5.343ms
+SET        48870 ops/sec  (300000 ops in 6.139s)  batch latency p50=0.851ms p99=4.325ms
+GET        45319 ops/sec  (300000 ops in 6.620s)  batch latency p50=0.855ms p99=8.189ms
+target=127.0.0.1:6393 clients=50 requests=1000000 pipeline=16 keyspace=100000 value=3B
+PING      116120 ops/sec  (1000000 ops in 8.612s)  batch latency p50=4.491ms p99=20.056ms
+SET        80954 ops/sec  (1000000 ops in 12.353s)  batch latency p50=8.385ms p99=35.633ms
+GET        99819 ops/sec  (1000000 ops in 10.018s)  batch latency p50=6.812ms p99=22.926ms
+### run 1 new code, --threads 1, pinned to 1 core
+target=127.0.0.1:6394 clients=50 requests=300000 pipeline=1 keyspace=100000 value=3B
+PING       72628 ops/sec  (300000 ops in 4.131s)  batch latency p50=0.581ms p99=2.359ms
+SET        24618 ops/sec  (300000 ops in 12.186s)  batch latency p50=0.763ms p99=27.926ms
+GET        52548 ops/sec  (300000 ops in 5.709s)  batch latency p50=0.719ms p99=8.801ms
+target=127.0.0.1:6394 clients=50 requests=2000000 pipeline=16 keyspace=100000 value=3B
+PING      845225 ops/sec  (2000000 ops in 2.366s)  batch latency p50=0.794ms p99=3.203ms
+SET       400807 ops/sec  (2000000 ops in 4.990s)  batch latency p50=1.578ms p99=12.475ms
+GET       470516 ops/sec  (2000000 ops in 4.251s)  batch latency p50=1.353ms p99=11.660ms
+### run 1 new code, default multi-thread runtime, pinned to 1 core
+target=127.0.0.1:6395 clients=50 requests=300000 pipeline=1 keyspace=100000 value=3B
+PING       62787 ops/sec  (300000 ops in 4.778s)  batch latency p50=0.708ms p99=2.110ms
+SET        55282 ops/sec  (300000 ops in 5.427s)  batch latency p50=0.746ms p99=3.638ms
+GET        48186 ops/sec  (300000 ops in 6.226s)  batch latency p50=0.802ms p99=8.561ms
+### run 2 baseline (original code, default runtime, pinned to 1 core)
+target=127.0.0.1:6393 clients=50 requests=300000 pipeline=1 keyspace=100000 value=3B
+PING       66575 ops/sec  (300000 ops in 4.506s)  batch latency p50=0.667ms p99=1.805ms
+SET        54010 ops/sec  (300000 ops in 5.555s)  batch latency p50=0.761ms p99=3.893ms
+GET        56713 ops/sec  (300000 ops in 5.290s)  batch latency p50=0.719ms p99=4.599ms
+target=127.0.0.1:6393 clients=50 requests=1000000 pipeline=16 keyspace=100000 value=3B
+PING      137344 ops/sec  (1000000 ops in 7.281s)  batch latency p50=3.686ms p99=12.809ms
+SET        84437 ops/sec  (1000000 ops in 11.843s)  batch latency p50=8.332ms p99=38.264ms
+GET        90616 ops/sec  (1000000 ops in 11.036s)  batch latency p50=7.983ms p99=28.822ms
+### run 2 new code, --threads 1, pinned to 1 core
+target=127.0.0.1:6394 clients=50 requests=300000 pipeline=1 keyspace=100000 value=3B
+PING       48737 ops/sec  (300000 ops in 6.156s)  batch latency p50=0.814ms p99=4.919ms
+SET        40859 ops/sec  (300000 ops in 7.342s)  batch latency p50=0.964ms p99=7.071ms
+GET        41101 ops/sec  (300000 ops in 7.299s)  batch latency p50=0.891ms p99=10.501ms
+target=127.0.0.1:6394 clients=50 requests=2000000 pipeline=16 keyspace=100000 value=3B
+PING      798814 ops/sec  (2000000 ops in 2.504s)  batch latency p50=0.875ms p99=2.778ms
+SET       337604 ops/sec  (2000000 ops in 5.924s)  batch latency p50=1.747ms p99=14.276ms
+GET       335948 ops/sec  (2000000 ops in 5.953s)  batch latency p50=1.767ms p99=17.289ms
+### run 2 new code, default multi-thread runtime, pinned to 1 core
+target=127.0.0.1:6395 clients=50 requests=300000 pipeline=1 keyspace=100000 value=3B
+PING       62554 ops/sec  (300000 ops in 4.796s)  batch latency p50=0.722ms p99=1.962ms
+SET        44770 ops/sec  (300000 ops in 6.701s)  batch latency p50=0.969ms p99=4.988ms
+GET        43271 ops/sec  (300000 ops in 6.933s)  batch latency p50=0.957ms p99=9.282ms
+### run 3 baseline (original code, default runtime, pinned to 1 core)
+target=127.0.0.1:6393 clients=50 requests=300000 pipeline=1 keyspace=100000 value=3B
+PING       28936 ops/sec  (300000 ops in 10.368s)  batch latency p50=1.136ms p99=8.513ms
+SET        25607 ops/sec  (300000 ops in 11.715s)  batch latency p50=1.427ms p99=11.520ms
+GET        34316 ops/sec  (300000 ops in 8.742s)  batch latency p50=1.030ms p99=10.138ms
+target=127.0.0.1:6393 clients=50 requests=1000000 pipeline=16 keyspace=100000 value=3B
+PING      126797 ops/sec  (1000000 ops in 7.887s)  batch latency p50=4.318ms p99=14.047ms
+SET        76385 ops/sec  (1000000 ops in 13.092s)  batch latency p50=8.689ms p99=35.118ms
+GET        50587 ops/sec  (1000000 ops in 19.768s)  batch latency p50=8.564ms p99=181.946ms
+### run 3 new code, --threads 1, pinned to 1 core
+target=127.0.0.1:6394 clients=50 requests=300000 pipeline=1 keyspace=100000 value=3B
+PING       67792 ops/sec  (300000 ops in 4.425s)  batch latency p50=0.675ms p99=1.809ms
+SET        61744 ops/sec  (300000 ops in 4.859s)  batch latency p50=0.702ms p99=2.926ms
+GET        48878 ops/sec  (300000 ops in 6.138s)  batch latency p50=0.802ms p99=8.850ms
+target=127.0.0.1:6394 clients=50 requests=2000000 pipeline=16 keyspace=100000 value=3B
+PING      801438 ops/sec  (2000000 ops in 2.496s)  batch latency p50=0.897ms p99=2.927ms
+SET       400902 ops/sec  (2000000 ops in 4.989s)  batch latency p50=1.666ms p99=12.152ms
+GET       449137 ops/sec  (2000000 ops in 4.453s)  batch latency p50=1.445ms p99=12.263ms
+### run 3 new code, default multi-thread runtime, pinned to 1 core
+target=127.0.0.1:6395 clients=50 requests=300000 pipeline=1 keyspace=100000 value=3B
+PING       54434 ops/sec  (300000 ops in 5.511s)  batch latency p50=0.792ms p99=2.781ms
+SET        41706 ops/sec  (300000 ops in 7.193s)  batch latency p50=0.948ms p99=5.313ms
+GET        42760 ops/sec  (300000 ops in 7.016s)  batch latency p50=0.912ms p99=9.127ms
