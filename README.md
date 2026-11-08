@@ -10,9 +10,10 @@ enough to expose the systems concepts that matter in production services:
 incremental byte parsing, TCP message boundaries, pipelining, shared ownership,
 async locking, TTL expiration, and LRU eviction.
 
-> **Project status:** core RESP, command, store, and server layers are in place.
-> Integration tests, benchmark capture, and production hardening are still on
-> the roadmap. This is a learning project, not a drop-in replacement for Redis.
+> **Project status:** core RESP, command, store, and server layers are in place,
+> with unit, TCP integration, and multi-client stress tests (`cargo test`) and a
+> measured single-core benchmark (see [Benchmark](#benchmark)). This is a
+> learning project, not a drop-in replacement for Redis.
 
 ## What It Demonstrates
 
@@ -31,14 +32,18 @@ async locking, TTL expiration, and LRU eviction.
 
 | Command | Example | Response |
 | --- | --- | --- |
-| `PING` | `PING` | `PONG` |
+| `PING` | `PING` / `PING hello` | `PONG` / the message |
 | `GET` | `GET name` | Value or null bulk string |
-| `SET` | `SET name Alice` | `OK` |
-| `SET` with TTL | `SET name Alice EX 30` | `OK` |
+| `SET` | `SET name Alice` | `OK` (clears any previous TTL) |
+| `SET` with TTL | `SET name Alice EX 30` / `PX 1500` | `OK`; TTL must be positive |
 | `DEL` | `DEL name other` | Number of deleted keys |
-| `EXISTS` | `EXISTS name` | `0` or `1` |
-| `EXPIRE` | `EXPIRE name 30` | `0` or `1` |
-| `TTL` | `TTL name` | Remaining seconds, `-1`, or `-2` |
+| `EXISTS` | `EXISTS name other` | Number of keys that exist |
+| `EXPIRE` | `EXPIRE name 30` | `1` if set, `0` if missing; `<= 0` deletes |
+| `TTL` | `TTL name` | Remaining seconds (rounded), `-1`, or `-2` |
+
+Errors use Redis wording, e.g. `ERR wrong number of arguments for 'get'
+command`, `ERR unknown command 'foo'`, `ERR syntax error`. Malformed RESP gets
+`-ERR Protocol error: ...` and the connection is closed.
 
 The implementation targets RESP2, which is the protocol mode used by the Redis
 CLI and benchmark workflows in this project.
@@ -82,6 +87,7 @@ The available options are:
 | `--bind-address` | `127.0.0.1:6380` | TCP address to listen on |
 | `--max-keys` | `10000` | Maximum number of cached keys |
 | `--sweep-interval-ms` | `100` | Active expiration sweep interval |
+| `--threads` | `0` | Tokio workers: `1` = single-threaded runtime, `0` = one per CPU |
 
 ### Connect with Redis CLI
 
@@ -205,7 +211,8 @@ Err(...)           invalid RESP data
 ```text
 mini-Redis/
 ├── src/
-│   ├── main.rs              CLI configuration and startup
+│   ├── main.rs              CLI configuration and runtime startup
+│   ├── lib.rs               library crate used by tests and benches
 │   ├── commands.rs          command validation and dispatch
 │   ├── server.rs            TCP listener and connection loop
 │   ├── resp/
@@ -215,8 +222,13 @@ mini-Redis/
 │   └── store/
 │       ├── mod.rs           shared store and operations
 │       └── entry.rs         values and expiration metadata
-├── tests/                   integration-test plans and tests
-├── benches/                 optional parser benchmarks
+├── tests/
+│   ├── common/mod.rs        in-process server on port 0 + tiny RESP client
+│   ├── protocol_tests.rs    end-to-end command/protocol tests over TCP
+│   └── concurrency_stress_test.rs  multi-client consistency tests
+├── examples/bench_client.rs redis-benchmark-style load generator
+├── scripts/bench.ps1        single-core benchmark harness (Windows)
+├── benches/resp_parser.rs   criterion parser micro-benchmark
 ├── mylearning.md            implementation notes and Rust explanations
 ├── rust-mini-redis-prd.md   original project requirements
 └── Cargo.toml               dependencies and build metadata
@@ -247,25 +259,36 @@ cargo check
 cargo test
 ```
 
-The intended validation layers are:
+### Tests
 
-1. Parser unit tests for every RESP type, split input, malformed input, and
-	 pipelining.
-2. Encoder tests for exact RESP output bytes.
-3. Integration tests using a real TCP client against an in-process server.
-4. Concurrent-client stress tests with at least 50 clients.
-5. Manual `redis-cli` compatibility checks.
-6. Reproducible `redis-benchmark` measurements.
+`cargo test` runs three layers:
+
+1. **Unit tests** next to the code (`src/`): every RESP type, every strict
+   prefix of a frame reported as incomplete, pipelined frames, malformed input,
+   hostile lengths, binary-safe payloads, exact encoder bytes, command
+   grammar/arity/errors, and deterministic store tests for LRU order and lazy
+   and active expiry (time is passed in, so no sleeping).
+2. **Protocol integration tests** (`tests/protocol_tests.rs`): a real server
+   on an ephemeral port driven over TCP: all commands, `EX`/`PX` keys that
+   really expire (with the sweeper disabled, and with only the sweeper),
+   LRU eviction, Redis error wording, protocol errors, byte-by-byte partial
+   frames, 1000-command pipelines, and binary keys/values.
+3. **Concurrency stress tests** (`tests/concurrency_stress_test.rs`): 64
+   clients on an 8-thread runtime doing mixed SET/GET/DEL/expiring writes on
+   private and shared keys. Every reply is validated (no lost updates, no torn
+   or cross-key values) along with the final state; plus pipelined clients, LRU
+   capacity under concurrent writers, and 200 short-lived connections.
 
 ## Roadmap
 
 ### Core completion
 
-- Add parser and encoder unit tests.
-- Add protocol integration tests.
-- Add concurrent-client stress coverage.
-- Start the server through the CLI and verify it with `redis-cli`.
-- Document measured benchmark output rather than estimates.
+- [x] Add parser and encoder unit tests.
+- [x] Add protocol integration tests.
+- [x] Add concurrent-client stress coverage.
+- [x] Document measured benchmark output rather than estimates.
+- [ ] Verify with real `redis-cli` / `redis-benchmark` (not installed on the
+  development machine yet).
 
 ### Performance comparison
 
@@ -280,6 +303,47 @@ Persistence, replication, clustering, Pub/Sub, transactions, Lua scripting,
 and full RESP3 support are intentionally outside the first version. The goal is
 to finish a small, understandable, measurable server before adding Redis-wide
 feature breadth.
+
+## Benchmark
+
+**Method.** `redis-benchmark` is not installed on the development machine, so
+`examples/bench_client.rs` reproduces its knobs (`-c` clients, `-n` requests,
+`-P` pipeline depth, `-r` random keyspace, `-d` value size). It checks every
+reply and aborts on any error reply. `scripts/bench.ps1` starts the release
+server with `--threads 1` (single-threaded Tokio runtime) and pins it to
+**one CPU** with Windows processor affinity. The client runs on the other
+CPUs, also kept off the server core's hyperthread sibling.
+
+Workload: 50 connections, 200,000 requests per test, random keys from a
+100,000-key space, 3-byte values. Machine: Intel i5-12500H laptop (4 P-cores
++ 8 E-cores), Windows 11, TCP loopback. Other workloads were running on the
+machine, so the runs were noisy. Below are **medians of 4 interleaved old/new
+rounds** (range in brackets), with the server on P-core 0:
+
+| Build | SET, no pipeline | GET, no pipeline | SET, pipeline 16 | GET, pipeline 16 |
+|---|---|---|---|---|
+| Before (original code, default runtime) | 61.7k ops/s (32.9k–65.5k) | 57.0k (43.8k–61.2k) | 103.4k (49.3k–106.9k) | 102.8k (53.5k–111.6k) |
+| After (`--threads 1`) | **74.7k ops/s** (48.2k–75.3k) | **70.6k** (47.6k–74.2k) | **483.6k** (92.3k–516.7k) | **552.5k** (469.8k–627.5k) |
+
+The server process used 80–90% of its one core during non-pipelined runs, so
+the server is the bottleneck. Its cost is mostly one socket read plus one write
+syscall per request. Pipelining amortizes those syscalls, which is why replying
+to a whole batch with a single write gave the ~5x pipelined gain.
+
+Caveats, stated plainly: when the server was pinned to an **E-core** (CPU 15)
+under the same background load, non-pipelined throughput was only ~35k ops/s
+(median of 5; old code ~32–34k). One earlier run on CPU 0, without excluding
+its hyperthread sibling, also dipped to 24.6k SET/s. These are loopback
+numbers from a custom client, not `redis-benchmark`.
+
+Raw output of every run: [benchmarks/results-2026-11-07.txt](benchmarks/results-2026-11-07.txt).
+
+Reproduce:
+
+```powershell
+cargo build --release --bins --examples
+powershell -File scripts/bench.ps1 -ServerCore 0 -ClientExcludeMask 2 -Pipelines 1,16 -Tests set,get
+```
 
 ## Learning Notes
 
