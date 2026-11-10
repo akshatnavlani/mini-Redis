@@ -287,8 +287,14 @@ cargo test
 - [x] Add protocol integration tests.
 - [x] Add concurrent-client stress coverage.
 - [x] Document measured benchmark output rather than estimates.
-- [ ] Verify with real `redis-cli` / `redis-benchmark` (not installed on the
-  development machine yet).
+- [x] Verify with a real Redis client: `scripts/redis_py_check.py` drives the
+  release binary with the official `redis-py` client (12/12 checks pass with
+  redis-py 8.2.1: commands, binary values, 5 MB values, TTL elapsing, error
+  replies, 1000-command pipeline, LRU eviction, 20 threads, connection
+  handshake). Run: start the server with `--max-keys 200`, then
+  `python scripts/redis_py_check.py 6380`.
+- [ ] Verify with the `redis-cli` / `redis-benchmark` binaries (not installed
+  on the development machine yet).
 
 ### Performance comparison
 
