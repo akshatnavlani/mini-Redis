@@ -15,6 +15,19 @@ async locking, TTL expiration, and LRU eviction.
 > measured single-core benchmark (see [Benchmark](#benchmark)). This is a
 > learning project, not a drop-in replacement for Redis.
 
+## Contents
+
+- [What it demonstrates](#what-it-demonstrates)
+- [Supported commands](#supported-commands)
+- [Tech stack](#tech-stack)
+- [Setup guide](#setup-guide)
+- [Run guide](#run-guide)
+- [Architecture](#architecture)
+- [Storage design](#storage-design)
+- [Tests](#tests)
+- [Benchmark](#benchmark)
+- [Roadmap](#roadmap)
+
 ## What It Demonstrates
 
 - Rust ownership, borrowing, lifetimes, and error propagation.
@@ -48,33 +61,51 @@ command`, `ERR unknown command 'foo'`, `ERR syntax error`. Malformed RESP gets
 The implementation targets RESP2, which is the protocol mode used by the Redis
 CLI and benchmark workflows in this project.
 
-## Quick Start
+## Tech Stack
+
+| Part | Tool |
+|---|---|
+| Language | Rust (edition 2024, stable toolchain 1.85+) |
+| Async runtime and TCP | `tokio` (tasks, `TcpListener`, timers, `RwLock`) |
+| Buffers and binary-safe values | `bytes` (`BytesMut`, `Bytes`) |
+| Eviction | `lru` (LRU cache) |
+| Configuration | `clap` (typed CLI flags) |
+| Logging | `tracing`, `tracing-subscriber` |
+| Testing and benchmarks | `cargo test`, `tokio-test`, `criterion`, a custom load generator, `redis-py` compatibility script |
+
+`dashmap` is intentionally reserved for a V2 comparison: the global-lock
+implementation is measured first, before the concurrency model is changed.
+
+## Setup Guide
 
 ### Requirements
 
-- Rust stable toolchain with Cargo.
+- Rust stable toolchain (1.85 or newer) with Cargo: install from https://rustup.rs.
 - Optional: `redis-cli` for manual compatibility checks.
 - Optional: `redis-benchmark` for throughput measurements.
 
-### Build
+### Get the code and build
 
 ```bash
-cargo check
-cargo build
+git clone https://github.com/akshatnavlani/mini-Redis.git
+cd mini-Redis
+cargo build --release
 ```
 
-### Run
+## Run Guide
+
+### Start the server
 
 The default server address is `127.0.0.1:6380`.
 
 ```bash
-cargo run
+cargo run --release
 ```
 
 Configuration is available through command-line options:
 
 ```bash
-cargo run -- \
+cargo run --release -- \
 	--bind-address 127.0.0.1:6380 \
 	--max-keys 10000 \
 	--sweep-interval-ms 100
@@ -108,6 +139,20 @@ PONG
 OK
 Alice
 30
+```
+
+### Run the tests
+
+```bash
+cargo test
+```
+
+### Check compatibility with a real Redis client
+
+```bash
+cargo run --release -- --max-keys 200        # terminal 1
+pip install redis                             # terminal 2
+python scripts/redis_py_check.py 6380
 ```
 
 ## Architecture
@@ -229,25 +274,9 @@ mini-Redis/
 ├── examples/bench_client.rs redis-benchmark-style load generator
 ├── scripts/bench.ps1        single-core benchmark harness (Windows)
 ├── benches/resp_parser.rs   criterion parser micro-benchmark
-├── mylearning.md            implementation notes and Rust explanations
 ├── rust-mini-redis-prd.md   original project requirements
 └── Cargo.toml               dependencies and build metadata
 ```
-
-## Dependencies
-
-- `tokio`: async runtime, TCP, tasks, timers, locks, and I/O.
-- `bytes`: efficient mutable buffers and binary-safe values.
-- `clap`: typed command-line configuration.
-- `lru`: V1 least-recently-used eviction.
-- `tracing`: structured application logging.
-- `tracing-subscriber`: log formatting and filtering.
-- `criterion`: optional parser benchmarks.
-- `tokio-test`: asynchronous testing helpers.
-
-`dashmap` is intentionally reserved for the V2 comparison. The project should
-first measure the global-lock implementation before changing the concurrency
-model.
 
 ## Development Workflow
 
@@ -351,11 +380,7 @@ cargo build --release --bins --examples
 powershell -File scripts/bench.ps1 -ServerCore 0 -ClientExcludeMask 2 -Pipelines 1,16 -Tests set,get
 ```
 
-## Learning Notes
-
-The implementation is being developed function by function. The reference
-notes in [mylearning.md](mylearning.md) record the questions, ownership
-decisions, protocol concepts, and debugging lessons encountered along the way.
+## Design Notes
 
 The original requirements and design tradeoffs are documented in
 [rust-mini-redis-prd.md](rust-mini-redis-prd.md).
